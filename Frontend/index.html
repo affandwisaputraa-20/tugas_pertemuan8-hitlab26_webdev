@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="main-parent">
+        <div class="container">
+            <section class="heading">
+                <h1 class="title-box">
+                    TO-DO LIST  
+                </h1>
+                <p class="subtitle">
+                    Catat tugasmu, tandai kalau sudah selesai.
+                </p>
+            </section>
+            
+            <section class="input-grup">
+                <input type="text" placeholder="Masukkan tugas..." id="taks-input">
+                <button id="add-btn">Tambah</button>
+            </section>
+            <p class="error-msg" id="failed-msg"></p>
+            <p id="empty-msg" style="display: none; color: #9ca3af; margin-top: 6px;"></p>
+            
+            <section class="list-task">
+                <ul id="daftar"></ul>
+            </section>
+            
+            <footer class="reminder">
+                <p id="stats-todo">0 dari 0 tugas selesai</p>
+            </footer>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

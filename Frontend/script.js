@@ -1,0 +1,249 @@
+const taskInput = document.querySelector('#taks-input');
+const addBtn = document.querySelector('#add-btn');
+const errorMsg = document.querySelector('#failed-msg');
+const taskList = document.querySelector('#daftar');
+const statsTodo = document.querySelector('#stats-todo');
+const emptyMsg = document.querySelector('#empty-msg');
+
+const Data_APi = 'http://localhost:3000/api/todos';
+
+const showErrorMsg = (msg) => {
+  if (errorMsg) {
+    errorMsg.textContent = msg;
+    errorMsg.style.display = 'block';
+  }
+};
+
+const clearErrorMessage = () => {
+  if (errorMsg) {
+    errorMsg.textContent = '';
+    errorMsg.style.display = 'none';
+  }
+};
+
+const showEmptyMsg = (msg) => {
+  if (emptyMsg) {
+    emptyMsg.textContent = msg;
+    emptyMsg.style.display = 'block';
+  }
+};
+
+const clearEmptyMsg = () => {
+  if (emptyMsg) {
+    emptyMsg.textContent = '';
+    emptyMsg.style.display = 'none';
+  }
+};
+
+const updateStats = (todos) => {
+  if (!statsTodo) return;
+  const total = todos.length;
+  const selesai = todos.filter((item) => Boolean(item.completed)).length;
+  statsTodo.textContent = `${selesai} dari ${total} tugas selesai`;
+};
+
+const createTodoElement = (todo) => {
+  const li = document.createElement('li');
+  li.className = todo.completed ? 'todo-item completed' : 'todo-item';
+  li.dataset.id = todo.id;
+
+  const span = document.createElement('span');
+  span.className = 'todo-text';
+  span.textContent = todo.text;
+  span.title = todo.completed ? 'Sudah selesai' : 'Klik untuk menandai selesai';
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'delete-btn';
+  delBtn.type = 'button';
+  delBtn.textContent = 'Hapus';
+
+  li.appendChild(span);
+  li.appendChild(delBtn);
+  return li;
+};
+
+const renderTodos = (todos) => {
+  if (!taskList) return;
+  taskList.innerHTML = '';
+
+  const listData = Array.isArray(todos) ? todos : [];
+  const belumSelesai = listData.filter((item) => !Boolean(item.completed));
+  const sudahSelesai = listData.filter((item) => Boolean(item.completed));
+
+  belumSelesai.forEach((todo) => {
+    taskList.appendChild(createTodoElement(todo));
+  });
+
+  // Break line pemisah antara tugas belum selesai dan sudah selesai
+  if (belumSelesai.length > 0 && sudahSelesai.length > 0) {
+    const divider = document.createElement('li');
+    divider.className = 'todo-divider-item';
+    divider.setAttribute('aria-hidden', 'true');
+
+    const hr = document.createElement('hr');
+    hr.className = 'todo-divider';
+
+    divider.appendChild(hr);
+    taskList.appendChild(divider);
+  }
+
+  sudahSelesai.forEach((todo) => {
+    taskList.appendChild(createTodoElement(todo));
+  });
+
+  updateStats(listData);
+};
+
+const toggleCompleteTask = async (id, completed) => {
+  if (!id) {
+    showErrorMsg('Id tidak ditemukan');
+    return;
+  }
+
+  clearErrorMessage();
+
+  try {
+    // Jika backend Anda menggunakan PATCH atau endpoint khusus, sesuaikan method/URL-nya
+    const response = await fetch(`${Data_APi}/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ completed })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+      throw new Error(result.message || 'Gagal memperbarui status tugas');
+    }
+
+    await fetchData();
+  } catch (error) {
+    console.error('Gagal mengubah status tugas:', error.message);
+    showErrorMsg(error.message || 'Gagal memperbarui status tugas');
+  }
+};
+
+const fetchData = async () => {
+  clearErrorMessage();
+  clearEmptyMsg();
+
+  try {
+    const response = await fetch(Data_APi);
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+      throw new Error(result.message || `Status response: ${response.status}`);
+    }
+
+    const listData = Array.isArray(result.data) ? result.data : [];
+
+    if (listData.length === 0) {
+      showEmptyMsg('data kosong, silahkan tambah tugas lagi');
+    } else {
+      clearEmptyMsg();
+    }
+
+    console.log('Data: ', result);
+    renderTodos(listData);
+    return result;
+  } catch (error) {
+    clearEmptyMsg();
+    console.error('Gagal mengambil data:', error.message);
+    showErrorMsg(error.message || 'Gagal mengambil data dari server');
+    renderTodos([]);
+    return null;
+  }
+};
+
+const addTask = async () => {
+  const text = taskInput.value.trim();
+
+  if (!text) {
+    showErrorMsg('Tugas tidak boleh kosong');
+    return;
+  }
+
+  clearErrorMessage();
+
+  try {
+    const response = await fetch(Data_APi, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ text })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+      throw new Error(result.message || 'Gagal menambahkan tugas');
+    }
+
+    taskInput.value = '';
+    clearEmptyMsg();
+    await fetchData();
+  } catch (error) {
+    console.error('Gagal menambah data:', error.message);
+    showErrorMsg(error.message || 'Gagal menambahkan tugas');
+  }
+};
+
+addBtn.addEventListener('click', addTask);
+
+taskInput.addEventListener('keypress', (event) => {
+  if (event.key === 'Enter') {
+    addTask();
+  }
+});
+
+taskInput.addEventListener('input', () => {
+  if (taskInput.value.trim() !== '') {
+    clearErrorMessage();
+  }
+});
+
+const deleteTask = async (id) => {
+  if (!id) {
+    showErrorMsg('Id tidak ditemukan');
+    return;
+  }
+  clearErrorMessage();
+  try {
+    const response = await fetch(`${Data_APi}/${id}`, {
+      method: 'DELETE'
+    });
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+      throw new Error(result.message || 'Gagal menghapus tugas');
+    }
+
+    await fetchData();
+  } catch (error) {
+    console.log('Gagal menghapus data:', error.message);
+    showErrorMsg(error.message || 'Gagal menghapus tugas');
+  }
+};
+
+taskList.addEventListener('click', async (event) => {
+  const delBtn = event.target.closest('.delete-btn');
+  if (delBtn) {
+    const todoItem = delBtn.closest('li');
+    const id = todoItem?.dataset.id;
+    await deleteTask(id);
+    return;
+  }
+
+  const todoText = event.target.closest('.todo-text');
+  if (todoText) {
+    const todoItem = todoText.closest('li.todo-item');
+    const id = todoItem?.dataset.id;
+    const isCurrentlyCompleted = todoItem?.classList.contains('completed');
+    await toggleCompleteTask(id, !isCurrentlyCompleted);
+  }
+});
+
+fetchData();
