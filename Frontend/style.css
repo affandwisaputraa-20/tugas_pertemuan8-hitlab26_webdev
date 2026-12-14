@@ -23,21 +23,23 @@ body {
     background-color: var(--background-color);
     background-size: 20px 20px;
     color: var(--text-color);
+    min-height: 100dvh;
+    overflow-x: hidden;
 }
 
 .main-parent {
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
-    padding: 20px;
+    min-height: 100dvh;
+    padding: clamp(12px, 4vw, 32px);
 }
 
 .container {
     background-color: var(--background--color-container);
     color: var(--text-color);
     border-radius: 12px;
-    padding: 28px;
+    padding: clamp(18px, 4vw, 28px);
     width: 100%;
     max-width: 480px;
 }
@@ -48,25 +50,29 @@ body {
     padding: 4px 16px;
     transform: skewX(-12deg);
     margin-bottom: 10px;
-    font-size: 1.5rem;
+    font-size: clamp(1.2rem, 4vw, 1.5rem);
     font-weight: 600;
     letter-spacing: 1px;
     font-style: italic;
+    max-width: 100%;
 }
 
 .subtitle {
-    font-size: 0.85rem;
+    font-size: clamp(0.8rem, 2.5vw, 0.85rem);
     color: var(--color-subtitle);
     margin-bottom: 20px;
+    line-height: 1.45;
 }
 
 .input-grup {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
 }
 
 .input-grup input {
-    flex: 1;
+    flex: 1 1 200px;
+    min-width: 0;
     padding: 10px 14px;
     border-radius: 6px;
     border: 2px solid var(--accent-navy);
@@ -85,6 +91,7 @@ body {
     font-weight: bold;
     font-size: 0.9rem;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .input-grup button:hover {
@@ -98,6 +105,7 @@ body {
     margin-top: 6px;
     margin-bottom: 14px;
     min-height: 16px;
+    word-break: break-word;
 }
 
 .list-task {
@@ -126,9 +134,12 @@ body {
 
 .todo-text {
     flex: 1;
+    min-width: 0;
     cursor: pointer;
+    overflow-wrap: anywhere;
     word-break: break-word;
     user-select: none;
+    line-height: 1.4;
 }
 
 .todo-text:hover {
@@ -149,7 +160,6 @@ body {
     color: #999999;
 }
 
-/* Break line pemisah tugas selesai */
 .todo-divider-item {
     display: flex;
     align-items: center;
@@ -168,10 +178,11 @@ body {
     color: var(--text-color);
     border: 1.5px solid #FF4D4D;
     border-radius: 5px;
-    padding: 4px 12px;
+    padding: 6px 12px;
     font-size: 0.78rem;
     font-weight: bold;
     cursor: pointer;
+    flex-shrink: 0;
 }
 
 .delete-btn:hover {
@@ -184,4 +195,45 @@ body {
     text-align: right;
     font-size: 0.78rem;
     color: var(--text-muted);
+    line-height: 1.4;
+}
+
+@media (min-width: 768px) {
+    .container {
+        max-width: 560px;
+    }
+}
+
+@media (max-width: 480px) {
+    .main-parent {
+        align-items: flex-start;
+        padding-top: 24px;
+    }
+
+    .input-grup {
+        flex-direction: column;
+    }
+
+    .input-grup input {
+        flex: none;
+        width: 100%;
+    }
+
+    .input-grup button {
+        width: 100%;
+        padding: 11px 16px;
+    }
+
+    .todo-item {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .delete-btn {
+        padding: 6px 10px;
+    }
+
+    .reminder {
+        text-align: center;
+    }
 }
