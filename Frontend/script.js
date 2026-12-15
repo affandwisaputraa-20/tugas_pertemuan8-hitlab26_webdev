@@ -52,13 +52,24 @@ const createTodoElement = (todo) => {
   span.textContent = todo.text;
   span.title = todo.completed ? 'Sudah selesai' : 'Klik untuk menandai selesai';
 
+  const actionsDiv = document.createElement('div');
+  actionsDiv.className = 'todo-actions';
+
+  const editBtn = document.createElement('button');
+  editBtn.className = 'edit-btn';
+  editBtn.type = 'button';
+  editBtn.textContent = 'Edit';
+
   const delBtn = document.createElement('button');
   delBtn.className = 'delete-btn';
   delBtn.type = 'button';
   delBtn.textContent = 'Hapus';
 
+  actionsDiv.appendChild(editBtn);
+  actionsDiv.appendChild(delBtn);
+
   li.appendChild(span);
-  li.appendChild(delBtn);
+  li.appendChild(actionsDiv);
   return li;
 };
 
@@ -121,6 +132,150 @@ const toggleCompleteTask = async (id, completed) => {
     console.error('Gagal mengubah status tugas:', error.message);
     showErrorMsg(error.message || 'Gagal memperbarui status tugas');
   }
+};
+
+// Fungsi utama update tulisan ke endpoint PUT /api/todos/:id
+const updateTaskText = async (id, newText) => {
+  if (!id) {
+    showErrorMsg('Id tidak ditemukan');
+    return false;
+  }
+
+  const trimmedText = String(newText ?? '').trim();
+  if (!trimmedText) {
+    showErrorMsg('Tulisan tugas tidak boleh kosong');
+    return false;
+  }
+
+  clearErrorMessage();
+
+  try {
+    const response = await fetch(`${Data_APi}/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ text: trimmedText })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+      throw new Error(result.message || 'Gagal memperbarui tulisan tugas');
+    }
+
+    await fetchData();
+    return true;
+  } catch (error) {
+    console.error('Gagal memperbarui tulisan tugas:', error.message);
+    showErrorMsg(error.message || 'Gagal memperbarui tulisan tugas');
+    return false;
+  }
+};
+
+const startEditTodo = (todoItem) => {
+  if (!todoItem || todoItem.dataset.editing === 'true') return;
+
+  const id = todoItem.dataset.id;
+  const span = todoItem.querySelector('.todo-text');
+  const actionsDiv = todoItem.querySelector('.todo-actions');
+  if (!span || !actionsDiv) return;
+
+  const originalText = span.textContent;
+  todoItem.dataset.editing = 'true';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'edit-input';
+  input.value = originalText;
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'save-btn';
+  saveBtn.textContent = 'Simpan';
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'cancel-btn';
+  cancelBtn.textContent = 'Batal';
+
+  const editActionsDiv = document.createElement('div');
+  editActionsDiv.className = 'todo-actions';
+  editActionsDiv.appendChild(saveBtn);
+  editActionsDiv.appendChild(cancelBtn);
+
+  span.replaceWith(input);
+  actionsDiv.replaceWith(editActionsDiv);
+
+  input.focus();
+  input.select();
+
+  let isSubmitting = false;
+
+  const cancelEdit = () => {
+    delete todoItem.dataset.editing;
+    renderTodosFromCurrentOrRefetch();
+  };
+
+  const renderTodosFromCurrentOrRefetch = () => {
+    const restoredSpan = document.createElement('span');
+    restoredSpan.className = 'todo-text';
+    restoredSpan.textContent = originalText;
+    restoredSpan.title = todoItem.classList.contains('completed')
+      ? 'Sudah selesai'
+      : 'Klik untuk menandai selesai';
+
+    input.replaceWith(restoredSpan);
+    editActionsDiv.replaceWith(actionsDiv);
+  };
+
+  const saveEdit = async () => {
+    if (isSubmitting) return;
+
+    const updatedText = input.value.trim();
+    if (!updatedText) {
+      showErrorMsg('Tulisan tugas tidak boleh kosong');
+      input.focus();
+      return;
+    }
+
+    if (updatedText === originalText) {
+      cancelEdit();
+      return;
+    }
+
+    isSubmitting = true;
+    input.disabled = true;
+    saveBtn.disabled = true;
+    cancelBtn.disabled = true;
+
+    const success = await updateTaskText(id, updatedText);
+    if (!success) {
+      isSubmitting = false;
+      input.disabled = false;
+      saveBtn.disabled = false;
+      cancelBtn.disabled = false;
+      input.focus();
+    }
+  };
+
+  saveBtn.addEventListener('click', saveEdit);
+
+  cancelBtn.addEventListener('click', () => {
+    clearErrorMessage();
+    cancelEdit();
+  });
+
+  input.addEventListener('keydown', async (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      await saveEdit();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      clearErrorMessage();
+      cancelEdit();
+    }
+  });
 };
 
 const fetchData = async () => {
@@ -227,9 +382,16 @@ const deleteTask = async (id) => {
 };
 
 taskList.addEventListener('click', async (event) => {
+  const editBtn = event.target.closest('.edit-btn');
+  if (editBtn) {
+    const todoItem = editBtn.closest('li.todo-item');
+    startEditTodo(todoItem);
+    return;
+  }
+
   const delBtn = event.target.closest('.delete-btn');
   if (delBtn) {
-    const todoItem = delBtn.closest('li');
+    const todoItem = delBtn.closest('li.todo-item');
     const id = todoItem?.dataset.id;
     await deleteTask(id);
     return;
@@ -238,6 +400,7 @@ taskList.addEventListener('click', async (event) => {
   const todoText = event.target.closest('.todo-text');
   if (todoText) {
     const todoItem = todoText.closest('li.todo-item');
+    if (todoItem?.dataset.editing === 'true') return;
     const id = todoItem?.dataset.id;
     const isCurrentlyCompleted = todoItem?.classList.contains('completed');
     await toggleCompleteTask(id, !isCurrentlyCompleted);
