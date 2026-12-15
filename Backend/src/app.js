@@ -13,6 +13,13 @@ app.use(requestLogger);
 app.use('/api/todos', todosRoute);
 
 app.use(notFoundHandler);
+app.get('/api/debug', (req, res) => {
+  res.json({
+    url: req.url,
+    originalUrl: req.originalUrl,
+    path: req.path
+  });
+});
 app.use(errorHandler);
 
 module.exports = app;
