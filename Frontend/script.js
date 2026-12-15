@@ -5,7 +5,7 @@ const taskList = document.querySelector('#daftar');
 const statsTodo = document.querySelector('#stats-todo');
 const emptyMsg = document.querySelector('#empty-msg');
 
-const Data_APi = 'http://localhost:3000/api/todos';
+const Data_APi = 'https://be-pertemuan8-hitlab26-webdev.vercel.app/api/todos';
 
 const showErrorMsg = (msg) => {
   if (errorMsg) {
@@ -74,7 +74,6 @@ const renderTodos = (todos) => {
     taskList.appendChild(createTodoElement(todo));
   });
 
-  // Break line pemisah antara tugas belum selesai dan sudah selesai
   if (belumSelesai.length > 0 && sudahSelesai.length > 0) {
     const divider = document.createElement('li');
     divider.className = 'todo-divider-item';
@@ -103,7 +102,6 @@ const toggleCompleteTask = async (id, completed) => {
   clearErrorMessage();
 
   try {
-    // Jika backend Anda menggunakan PATCH atau endpoint khusus, sesuaikan method/URL-nya
     const response = await fetch(`${Data_APi}/${id}`, {
       method: 'PUT',
       headers: {
