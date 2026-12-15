@@ -12,13 +12,6 @@ app.use(requestLogger);
 
 app.use('/api/todos', todosRoute);
 
-app.get('/api/debug', (req, res) => {
-  res.json({
-    url: req.url,
-    originalUrl: req.originalUrl,
-    path: req.path
-  });
-});
 app.use(notFoundHandler);
 app.use(errorHandler);
 
