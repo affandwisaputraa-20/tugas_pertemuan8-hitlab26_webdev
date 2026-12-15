@@ -12,7 +12,6 @@ app.use(requestLogger);
 
 app.use('/api/todos', todosRoute);
 
-app.use(notFoundHandler);
 app.get('/api/debug', (req, res) => {
   res.json({
     url: req.url,
@@ -20,6 +19,7 @@ app.get('/api/debug', (req, res) => {
     path: req.path
   });
 });
+app.use(notFoundHandler);
 app.use(errorHandler);
 
 module.exports = app;
